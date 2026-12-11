@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>YagonaXabar — Akkauntlar Paneli</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: #0b0d12;
+      color: #f1f5f9;
+      min-height: 100vh;
+      padding-bottom: 40px;
+    }
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: rgba(17, 20, 28, 0.95);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid #1e293b;
+      padding: 12px 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+    .brand h1 { font-size: 17px; font-weight: 700; }
+    .brand p { font-size: 11px; color: #94a3b8; }
+    .btn {
+      border: none;
+      border-radius: 10px;
+      padding: 9px 14px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      color: #fff;
+      background: #4f46e5;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+    .btn-dark { background: #1e293b; color: #cbd5e1; }
+    .btn-red { background: transparent; color: #f87171; padding: 4px 8px; font-size: 12px; }
+    .btn-edit { background: transparent; color: #94a3b8; padding: 4px 8px; font-size: 12px; }
+    .container { max-width: 960px; margin: 0 auto; padding: 14px 16px; }
+    .tabs { display: flex; gap: 8px; margin-bottom: 14px; }
+    .tab {
+      padding: 8px 14px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 600;
+      border: 1px solid #1e293b;
+      background: #131722;
+      color: #94a3b8;
+      cursor: pointer;
+    }
+    .tab.active { background: #4f46e5; color: #fff; border-color: #4f46e5; }
+    .search-row { display: flex; flex-direction: column; gap: 10px; margin-bottom: 14px; }
+    input, textarea, select {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid #334155;
+      background: #0f172a;
+      color: #fff;
+      font-size: 14px;
+      outline: none;
+    }
+    .filters { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; }
+    .chip {
+      padding: 6px 12px;
+      border-radius: 8px;
+      font-size: 12px;
+      border: 1px solid #1e293b;
+      background: #131722;
+      color: #94a3b8;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+    .chip.active { background: #4f46e5; color: #fff; border-color: #4f46e5; }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+    }
+    @media (min-width: 640px) {
+      .grid { grid-template-columns: repeat(3, 1fr); }
+    }
+    .card {
+      background: #161a23;
+      border: 1px solid #262c3a;
+      border-radius: 14px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .card-top { display: flex; justify-content: space-between; align-items: center; gap: 4px; }
+    .badge {
+      font-size: 10px;
+      font-weight: 700;
+      padding: 3px 7px;
+      border-radius: 6px;
+      background: rgba(99, 102, 241, 0.2);
+      color: #a5b4fc;
+    }
+    .card h3 { font-size: 14px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .card p { font-size: 11px; color: #94a3b8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .modal-bg {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.78);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 50;
+    }
+    .modal-bg.open { display: flex; }
+    .modal {
+      width: 100%;
+      max-width: 420px;
+      background: #161a23;
+      border: 1px solid #334155;
+      border-radius: 16px;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .modal-actions { display: flex; justify-content: flex-end; gap: 8px; }
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #1e293b;
+      border: 1px solid #475569;
+      padding: 9px 16px;
+      border-radius: 10px;
+      font-size: 12px;
+      display: none;
+      z-index: 60;
+    }
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="brand">
+      <h1>YagonaXabar</h1>
+      <p>Cheksiz akkauntlar paneli</p>
+    </div>
+    <button class="btn" onclick="openAccModal()">+ Qo‘shish</button>
+  </header>
+
+  <div class="container">
+    <div class="tabs">
+      <button id="tab-acc" class="tab active" onclick="switchTab('acc')">Akkauntlar (<span id="acc-count">0</span>)</button>
+      <button id="tab-tpl" class="tab" onclick="switchTab('tpl')">Tezkor javoblar (<span id="tpl-count">0</span>)</button>
+    </div>
+
+    <div id="sec-acc">
+      <div class="search-row">
+        <input id="search" type="text" placeholder="Akkaunt qidirish..." oninput="renderAccounts()" />
+        <div id="filters" class="filters"></div>
+      </div>
+      <div id="acc-grid" class="grid"></div>
+    </div>
+
+    <div id="sec-tpl" class="hidden">
+      <div style="margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center;">
+        <span style="font-size: 13px; color: #94a3b8;">1 bosishda nusxalash</span>
+        <button class="btn" onclick="openTplModal()">+ Yangi shablon</button>
+      </div>
+      <div id="tpl-grid" class="grid"></div>
+    </div>
+  </div>
+
+  <!-- Akkaunt oynasi -->
+  <div id="modal-acc" class="modal-bg">
+    <div class="modal">
+      <h2 id="modal-acc-title" style="font-size: 16px;">Yangi akkaunt</h2>
+      <select id="acc-platform" onchange="onPlatformChange()">
+        <option value="Instagram">Instagram</option>
+        <option value="Telegram">Telegram</option>
+        <option value="WhatsApp">WhatsApp</option>
+        <option value="TikTok">TikTok</option>
+        <option value="X / Twitter">X / Twitter</option>
+        <option value="Boshqa">Boshqa</option>
+      </select>
+      <input id="acc-name" type="text" placeholder="Akkaunt nomi (masalan: Instagram #3)" />
+      <input id="acc-url" type="url" placeholder="https://www.instagram.com/direct/inbox/" />
+      <input id="acc-note" type="text" placeholder="Eslatma (ixtiyoriy)" />
+      <div class="modal-actions">
+        <button class="btn btn-dark" onclick="closeAccModal()">Bekor</button>
+        <button class="btn" onclick="saveAccount()">Saqlash</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Shablon oynasi -->
+  <div id="modal-tpl" class="modal-bg">
+    <div class="modal">
+      <h2 style="font-size: 16px;">Tezkor javob shabloni</h2>
+      <input id="tpl-title" type="text" placeholder="Sarlavha (masalan: Salomlashish)" />
+      <textarea id="tpl-text" rows="3" placeholder="Javob matni..."></textarea>
+      <div class="modal-actions">
+        <button class="btn btn-dark" onclick="closeTplModal()">Bekor</button>
+        <button class="btn" onclick="saveTemplate()">Saqlash</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    const KEY = "yagonaxabar_gh_v1";
+    const URLS = {
+      "Instagram": "https://www.instagram.com/direct/inbox/",
+      "Telegram": "https://web.telegram.org/k/",
+      "WhatsApp": "https://web.whatsapp.com/",
+      "TikTok": "https://www.tiktok.com/messages",
+      "X / Twitter": "https://x.com/messages",
+      "Boshqa": "https://"
+    };
+
+    let state = loadState();
+    let currentFilter = "Barchasi";
+    let editingId = null;
+
+    function loadState() {
+      try {
+        const s = localStorage.getItem(KEY);
+        if (s) return JSON.parse(s);
+      } catch (e) {}
+      return {
+        accounts: [
+          { id: "1", platform: "Instagram", name: "Instagram #1", url: URLS["Instagram"], note: "Asosiy" },
+          { id: "2", platform: "Instagram", name: "Instagram #2", url: URLS["Instagram"], note: "Ikkinchi" },
+          { id: "3", platform: "Telegram", name: "Telegram #1", url: URLS["Telegram"], note: "Shaxsiy" },
+          { id: "4", platform: "Telegram", name: "Telegram #2", url: URLS["Telegram"], note: "Ishchi" }
+        ],
+        templates: [
+          { id: "t1", title: "Salomlashish", text: "Assalomu alaykum! Murojaatingiz uchun rahmat, hozir javob beramiz." }
+        ]
+      };
+    }
+
+    function saveState() {
+      try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {}
+    }
+
+    function toast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.style.display = "block";
+      setTimeout(() => el.style.display = "none", 2200);
+    }
+
+    function switchTab(t) {
+      document.getElementById("sec-acc").classList.toggle("hidden", t !== "acc");
+      document.getElementById("sec-tpl").classList.toggle("hidden", t !== "tpl");
+      document.getElementById("tab-acc").classList.toggle("active", t === "acc");
+      document.getElementById("tab-tpl").classList.toggle("active", t === "tpl");
+    }
+
+    function renderFilters() {
+      const list = ["Barchasi", ...Object.keys(URLS)];
+      document.getElementById("filters").innerHTML = list.map(f =>
+        `<button class="chip ${f === currentFilter ? 'active' : ''}" onclick="setFilter('${f}')">${f}</button>`
+      ).join("");
+    }
+
+    function setFilter(f) {
+      currentFilter = f;
+      renderFilters();
+      renderAccounts();
+    }
+
+    function renderAccounts() {
+      document.getElementById("acc-count").textContent = state.accounts.length;
+      const q = document.getElementById("search").value.trim().toLowerCase();
+      const items = state.accounts.filter(a =>
+        (currentFilter === "Barchasi" || a.platform === currentFilter) &&
+        (!q || a.name.toLowerCase().includes(q) || (a.note || "").toLowerCase().includes(q))
+      );
+
+      document.getElementById("acc-grid").innerHTML = items.map(a => `
+        <div class="card">
+          <div>
+            <div class="card-top">
+              <span class="badge">${a.platform}</span>
+              <div>
+                <button class="btn-edit" onclick="editAccount('${a.id}')">Tahrir</button>
+                <button class="btn-red" onclick="deleteAccount('${a.id}')">O‘chir</button>
+              </div>
+            </div>
+            <h3 style="margin-top:8px;">${esc(a.name)}</h3>
+            <p>${esc(a.note || a.url)}</p>
+          </div>
+          <a class="btn" href="${esc(a.url)}" target="_blank" rel="noopener noreferrer">Ochish</a>
+        </div>
+      `).join("");
+    }
+
+    function renderTemplates() {
+      document.getElementById("tpl-count").textContent = state.templates.length;
+      document.getElementById("tpl-grid").innerHTML = state.templates.map(t => `
+        <div class="card">
+          <div>
+            <div class="card-top">
+              <h3>${esc(t.title)}</h3>
+              <button class="btn-red" onclick="deleteTpl('${t.id}')">O‘chir</button>
+            </div>
+            <p style="white-space:normal; margin-top:6px;">${esc(t.text)}</p>
+          </div>
+          <button class="btn btn-dark" onclick="copyTpl('${t.id}')">Nusxalash</button>
+        </div>
+      `).join("");
+    }
+
+    function onPlatformChange() {
+      const p = document.getElementById("acc-platform").value;
+      document.getElementById("acc-url").value = URLS[p] || "https://";
+      if (!editingId) {
+        const n = state.accounts.filter(a => a.platform === p).length + 1;
+        document.getElementById("acc-name").value = `${p} #${n}`;
+      }
+    }
+
+    function openAccModal() {
+      editingId = null;
+      document.getElementById("modal-acc-title").textContent = "Yangi akkaunt";
+      document.getElementById("acc-platform").value = "Instagram";
+      onPlatformChange();
+      document.getElementById("acc-note").value = "";
+      document.getElementById("modal-acc").classList.add("open");
+    }
+
+    function editAccount(id) {
+      const a = state.accounts.find(x => x.id === id);
+      if (!a) return;
+      editingId = id;
+      document.getElementById("modal-acc-title").textContent = "Akkauntni tahrirlash";
+      document.getElementById("acc-platform").value = a.platform;
+      document.getElementById("acc-name").value = a.name;
+      document.getElementById("acc-url").value = a.url;
+      document.getElementById("acc-note").value = a.note || "";
+      document.getElementById("modal-acc").classList.add("open");
+    }
+
+    function closeAccModal() { document.getElementById("modal-acc").classList.remove("open"); }
+
+    function saveAccount() {
+      const platform = document.getElementById("acc-platform").value;
+      const name = document.getElementById("acc-name").value.trim();
+      const url = document.getElementById("acc-url").value.trim();
+      const note = document.getElementById("acc-note").value.trim();
+      if (!name || !url.startsWith("http")) { toast("Nom va to‘g‘ri URL kiriting"); return; }
+
+      if (editingId) {
+        state.accounts = state.accounts.map(a => a.id === editingId ? { ...a, platform, name, url, note } : a);
+        toast("Yangilandi");
+      } else {
+        state.accounts.push({ id: String(Date.now()), platform, name, url, note });
+        toast("Qo‘shildi");
+      }
+      saveState();
+      closeAccModal();
+      renderAccounts();
+    }
+
+    function deleteAccount(id) {
+      state.accounts = state.accounts.filter(a => a.id !== id);
+      saveState();
+      renderAccounts();
+      toast("O‘chirildi");
+    }
+
+    function openTplModal() {
+      document.getElementById("tpl-title").value = "";
+      document.getElementById("tpl-text").value = "";
+      document.getElementById("modal-tpl").classList.add("open");
+    }
+    function closeTplModal() { document.getElementById("modal-tpl").classList.remove("open"); }
+
+    function saveTemplate() {
+      const title = document.getElementById("tpl-title").value.trim();
+      const text = document.getElementById("tpl-text").value.trim();
+      if (!title || !text) { toast("Sarlavha va matn kiriting"); return; }
+      state.templates.push({ id: "t" + Date.now(), title, text });
+      saveState();
+      closeTplModal();
+      renderTemplates();
+      toast("Saqlandi");
+    }
+
+    function deleteTpl(id) {
+      state.templates = state.templates.filter(t => t.id !== id);
+      saveState();
+      renderTemplates();
+    }
+
+    function copyTpl(id) {
+      const t = state.templates.find(x => x.id === id);
+      if (!t) return;
+      if (navigator.clipboard) {
+        navigator.clipboard.writeText(t.text).then(() => toast("Nusxalandi"));
+      }
+    }
+
+    function esc(s) {
+      return String(s || "").replace(/[&<>"']/g, m => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[m]));
+    }
+
+    renderFilters();
+    renderAccounts();
+    renderTemplates();
+  </script>
+</body>
+</html>
